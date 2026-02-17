@@ -35,6 +35,7 @@ const MiscController = require('../controllers/MiscController')
 const ShareController = require('../controllers/ShareController')
 const StatsController = require('../controllers/StatsController')
 const ApiKeyController = require('../controllers/ApiKeyController')
+const ImportQueueController = require('../controllers/ImportQueueController')
 
 class ApiRouter {
   constructor(Server) {
@@ -205,6 +206,20 @@ class ApiRouter {
     //
     this.router.get('/filesystem', FileSystemController.getPaths.bind(this))
     this.router.post('/filesystem/pathexists', FileSystemController.checkPathExists.bind(this))
+    this.router.get('/filesystem/browse', FileSystemController.browse.bind(this))
+    this.router.post('/filesystem/select', FileSystemController.selectFiles.bind(this))
+
+    //
+    // Import Queue Routes
+    //
+    this.router.get('/import-queue', ImportQueueController.getAll.bind(this))
+    this.router.get('/import-queue/stats', ImportQueueController.getStats.bind(this))
+    this.router.get('/import-queue/:id', ImportQueueController.getOne.bind(this))
+    this.router.patch('/import-queue/:id', ImportQueueController.updateMetadata.bind(this))
+    this.router.post('/import-queue/:id/approve', ImportQueueController.approve.bind(this))
+    this.router.post('/import-queue/:id/reject', ImportQueueController.reject.bind(this))
+    this.router.post('/import-queue/batch-approve', ImportQueueController.batchApprove.bind(this))
+    this.router.post('/import-queue/batch-reject', ImportQueueController.batchReject.bind(this))
 
     //
     // Author Routes

@@ -41,6 +41,9 @@
             <ui-btn class="w-full mx-1" @click="openFilePicker">{{ $strings.ButtonChooseFiles }}</ui-btn>
             <ui-btn v-if="!isIOS" class="w-full mx-1" @click="openFolderPicker">{{ $strings.ButtonChooseAFolder }} </ui-btn>
           </div>
+          <div class="flex mt-2">
+            <ui-btn class="w-full mx-1" color="success" @click="openHostFilesystemBrowser">{{ $strings.ButtonBrowseHostSystem || 'Browse Host System' }}</ui-btn>
+          </div>
         </div>
         <div class="pt-8 text-center">
           <p class="text-xs text-white/50 font-mono mb-4">
@@ -85,6 +88,7 @@
 
     <input ref="fileInput" type="file" multiple :accept="isIOS ? '' : inputAccept" class="hidden" @change="inputChanged" />
     <input ref="fileFolderInput" type="file" webkitdirectory multiple :accept="inputAccept" class="hidden" @change="inputChanged" v-if="!isIOS" />
+    <modals-filesystem-browser-modal v-model="showFilesystemBrowser" @select="handleHostFilesystemSelection" />
   </div>
 </template>
 
@@ -104,6 +108,7 @@ export default {
       selectedFolderId: null,
       processing: false,
       uploadFinished: false,
+      showFilesystemBrowser: false,
       fetchMetadata: {
         enabled: false,
         provider: null
@@ -216,6 +221,49 @@ export default {
     },
     openFolderPicker() {
       if (this.$refs.fileFolderInput) this.$refs.fileFolderInput.click()
+    },
+    openHostFilesystemBrowser() {
+      if (!this.selectedLibraryId || !this.selectedFolderId) {
+        this.$toast.error('Please select a library and folder first')
+        return
+      }
+      this.showFilesystemBrowser = true
+    },
+    async handleHostFilesystemSelection(selection) {
+      if (!selection || !selection.paths || !selection.paths.length) return
+
+      this.processing = true
+
+      try {
+        // Get metadata from first item card if available
+        const firstItem = this.items[0]
+        const title = firstItem?.title || 'New Item'
+        const author = firstItem?.author || ''
+        const series = firstItem?.series || ''
+
+        const response = await this.$axios.$post('/api/filesystem/select', {
+          paths: selection.paths,
+          library: this.selectedLibraryId,
+          folder: this.selectedFolderId,
+          title: title,
+          author: author,
+          series: series,
+          moveFiles: selection.moveFiles || false
+        })
+
+        if (response.success) {
+          const operation = response.operation || 'copied'
+          this.$toast.success(`Successfully ${operation} ${response.processedFiles.length} items`)
+          // Optionally trigger a library scan
+          this.$toast.info('Files processed. Library will scan automatically.')
+          this.reset()
+        }
+      } catch (error) {
+        console.error('Failed to select files from host:', error)
+        this.$toast.error(error.response?.data || 'Failed to process files from host system')
+      } finally {
+        this.processing = false
+      }
     },
     isDraggingFile(e) {
       // Checks dragging file or folder and not an element on the page

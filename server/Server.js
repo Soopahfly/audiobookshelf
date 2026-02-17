@@ -181,6 +181,10 @@ class Server {
       Watcher.on('scanFilesChanged', (pendingFileUpdates, pendingTask) => {
         LibraryScanner.scanFilesChanged(pendingFileUpdates, pendingTask)
       })
+      Watcher.on('queueForImport', async (pendingFileUpdates, pendingTask) => {
+        const ImportQueueManager = require('./managers/ImportQueueManager')
+        await ImportQueueManager.addToQueue(pendingFileUpdates, pendingTask)
+      })
     }
   }
 

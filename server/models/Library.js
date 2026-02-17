@@ -76,7 +76,10 @@ class Library extends Model {
         onlyShowLaterBooksInContinueSeries: false,
         metadataPrecedence: this.defaultMetadataPrecedence,
         markAsFinishedPercentComplete: null,
-        markAsFinishedTimeRemaining: 10
+        markAsFinishedTimeRemaining: 10,
+        watchedImportFolder: null, // Path to watched folder for import queue
+        autoImportFromWatched: true, // true = auto-import, false = queue for review
+        deleteRejectedImports: false // true = delete files on reject
       }
     }
   }

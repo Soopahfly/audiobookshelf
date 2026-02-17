@@ -97,7 +97,9 @@ class FolderWatcher extends EventEmitter {
       name: library.name,
       libraryFolders: library.libraryFolders,
       paths: folderPaths,
-      watcher
+      watcher,
+      watchedImportFolder: library.settings?.watchedImportFolder || null,
+      autoImportFromWatched: library.settings?.autoImportFromWatched !== false
     })
   }
 
@@ -333,7 +335,34 @@ class FolderWatcher extends EventEmitter {
       }
 
       if (this.pendingFileUpdates.length) {
-        this.emit('scanFilesChanged', this.pendingFileUpdates, this.pendingTask)
+        // Check if any files are in a watched import folder
+        const libwatcher = this.libraryWatchers.find((lw) => lw.id === this.pendingFileUpdates[0].libraryId)
+        if (libwatcher && libwatcher.watchedImportFolder && !libwatcher.autoImportFromWatched) {
+          // Check if files are in the watched import folder
+          const watchedFolderPath = filePathToPOSIX(libwatcher.watchedImportFolder)
+          const filesInWatchedFolder = this.pendingFileUpdates.filter((pfu) => pfu.path.startsWith(watchedFolderPath))
+
+          if (filesInWatchedFolder.length > 0) {
+            Logger.info(`[Watcher] ${filesInWatchedFolder.length} file(s) detected in watched import folder - adding to queue`)
+            this.emit('queueForImport', filesInWatchedFolder, this.pendingTask)
+
+            // Remove queued files from pending updates
+            this.pendingFileUpdates = this.pendingFileUpdates.filter((pfu) => !pfu.path.startsWith(watchedFolderPath))
+          }
+        }
+
+        // If there are still pending files (not in watched folder), scan them normally
+        if (this.pendingFileUpdates.length > 0) {
+          this.emit('scanFilesChanged', this.pendingFileUpdates, this.pendingTask)
+        } else if (!libwatcher || !libwatcher.watchedImportFolder || libwatcher.autoImportFromWatched) {
+          // Only finish task if we didn't queue anything
+          const taskFinishedString = {
+            text: 'No files to scan',
+            key: 'MessageTaskNoFilesToScan'
+          }
+          this.pendingTask.setFinished(taskFinishedString)
+          TaskManager.taskFinished(this.pendingTask)
+        }
       } else {
         const taskFinishedString = {
           text: 'No files to scan',

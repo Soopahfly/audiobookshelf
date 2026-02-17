@@ -18,6 +18,28 @@
         </div>
         <p v-if="globalWatcherDisabled" class="text-xs text-warning">*{{ $strings.MessageWatcherIsDisabledGlobally }}</p>
       </div>
+      <div class="p-2 w-full">
+        <ui-text-input-with-label v-model="watchedImportFolder" :label="$strings.LabelWatchedImportFolder" note="(optional)" placeholder="/path/to/import/folder" @input="formUpdated" />
+        <p class="text-xs text-gray-400 mt-1">{{ $strings.LabelWatchedImportFolderHelp }}</p>
+      </div>
+      <div class="flex items-center p-2 w-full md:w-1/2">
+        <ui-toggle-switch v-model="autoImportFromWatched" size="sm" @input="formUpdated" />
+        <ui-tooltip :text="$strings.LabelAutoImportFromWatchedHelp">
+          <p class="pl-4 text-sm">
+            {{ $strings.LabelAutoImportFromWatched }}
+            <span class="material-symbols icon-text text-sm">info</span>
+          </p>
+        </ui-tooltip>
+      </div>
+      <div class="flex items-center p-2 w-full md:w-1/2">
+        <ui-toggle-switch v-model="deleteRejectedImports" size="sm" @input="formUpdated" />
+        <ui-tooltip :text="$strings.LabelDeleteRejectedImportsHelp">
+          <p class="pl-4 text-sm">
+            {{ $strings.LabelDeleteRejectedImports }}
+            <span class="material-symbols icon-text text-sm">info</span>
+          </p>
+        </ui-tooltip>
+      </div>
       <div v-if="isBookLibrary" class="flex items-center p-2 w-full md:w-1/2">
         <ui-toggle-switch v-model="audiobooksOnly" size="sm" @input="formUpdated" />
         <ui-tooltip :text="$strings.LabelSettingsAudiobooksOnlyHelp">
@@ -114,7 +136,10 @@ export default {
       onlyShowLaterBooksInContinueSeries: false,
       podcastSearchRegion: 'us',
       markAsFinishedWhen: 'timeRemaining',
-      markAsFinishedValue: 10
+      markAsFinishedValue: 10,
+      watchedImportFolder: '',
+      autoImportFromWatched: true,
+      deleteRejectedImports: false
     }
   },
   computed: {
@@ -172,7 +197,10 @@ export default {
           onlyShowLaterBooksInContinueSeries: !!this.onlyShowLaterBooksInContinueSeries,
           podcastSearchRegion: this.podcastSearchRegion,
           markAsFinishedTimeRemaining: markAsFinishedTimeRemaining,
-          markAsFinishedPercentComplete: markAsFinishedPercentComplete
+          markAsFinishedPercentComplete: markAsFinishedPercentComplete,
+          watchedImportFolder: this.watchedImportFolder || null,
+          autoImportFromWatched: this.autoImportFromWatched,
+          deleteRejectedImports: this.deleteRejectedImports
         }
       }
     },
@@ -194,6 +222,9 @@ export default {
         this.markAsFinishedWhen = 'timeRemaining'
       }
       this.markAsFinishedValue = this.librarySettings.markAsFinishedTimeRemaining || this.librarySettings.markAsFinishedPercentComplete || 10
+      this.watchedImportFolder = this.librarySettings.watchedImportFolder || ''
+      this.autoImportFromWatched = this.librarySettings.autoImportFromWatched !== false
+      this.deleteRejectedImports = !!this.librarySettings.deleteRejectedImports
     }
   },
   mounted() {
